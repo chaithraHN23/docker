@@ -1,4 +1,4 @@
-# ** Can you write a Shell script to monitor memory utilization? Can you explain the logic first? **
+# Can you write a Shell script to monitor memory utilization? Can you explain the logic first?
 
 The logic is to monitor the system's memory utilization using the free command.
 
@@ -13,26 +13,26 @@ Finally, I will compare the utilization percentage against a predefined threshol
 
 #!/bin/bash
 
-# Set memory threshold
+*Set memory threshold*
 THRESHOLD=80
 
-# Get total memory
+*Get total memory*
 TOTAL_MEM=$(free -m | awk '/Mem:/ {print $2}')
 
-# Get available memory
+*Get available memory*
 AVAILABLE_MEM=$(free -m | awk '/Mem:/ {print $7}')
 
-# Calculate used memory
+*Calculate used memory*
 USED_MEM=$((TOTAL_MEM - AVAILABLE_MEM))
 
-# Calculate memory utilization percentage
+*Calculate memory utilization percentage*
 MEM_USAGE=$((USED_MEM * 100 / TOTAL_MEM))
 
 echo "Total Memory: ${TOTAL_MEM} MB"
 echo "Used Memory: ${USED_MEM} MB"
 echo "Memory Utilization: ${MEM_USAGE}%"
 
-# Check memory threshold
+*Check memory threshold*
 if [ "$MEM_USAGE" -ge "$THRESHOLD" ]; then
     echo "WARNING: Memory utilization is above ${THRESHOLD}%"
 else
@@ -40,8 +40,11 @@ else
 fi
 
 **Example output:**
+
 Total Memory: 16000 MB
+
 Used Memory: 13500 MB
+
 Memory Utilization: 84%
 
 WARNING: Memory utilization is above 80%
