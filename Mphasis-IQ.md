@@ -67,18 +67,18 @@ Meta-Argument	Purpose
 
 count	Creates multiple instances of a resource.
 
-for_each	- Item Creates multiple resources using a map or set of strings.
+for_each	- Creates multiple resources using a map or set of strings.
 
-depends_on	- Item Defines explicit dependencies between resources.
+depends_on	- Defines explicit dependencies between resources.
 
-provider	Specifies which provider configuration to use.
+provider	- Specifies which provider configuration to use.
 
-lifecycle	Controls the lifecycle behavior of resources.
+lifecycle	- Controls the lifecycle behavior of resources.
 
-provisioner	Executes scripts or commands during resource creation or destruction.
+provisioner	- Executes scripts or commands during resource creation or destruction.
 
-connection	Defines connection details for provisioners.
+connection	- Defines connection details for provisioners.
 
-source	Specifies the module source location (module argument, not a resource meta-argument).
+source	- Specifies the module source location (module argument, not a resource meta-argument).
 
 Important: source belongs to module blocks, not the standard resource meta-arguments. The main resource meta-arguments are count, for_each, depends_on, provider, and lifecycle. Provisioner and connection are also special configuration blocks.
