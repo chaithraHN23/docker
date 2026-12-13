@@ -627,6 +627,7 @@ One important distinction: Trivy scans the built Docker image, not just the Dock
 Here is a simplified example of how you can integrate these tools:
 
 pipeline {
+    
     agent any
 
     stages {
