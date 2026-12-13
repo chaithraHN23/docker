@@ -189,12 +189,19 @@ Example IAM policy
 
 
 {
+
   "Effect": "Allow",
+
   "Action": [
+
     "kms:GenerateDataKey",
+
     "kms:Encrypt"
+
   ],
+
   "Resource": "arn:aws:kms:region:account-id:key/key-id"
+  
 }
 
 Easy way to remember
@@ -204,6 +211,7 @@ Think of it like this:
 Both permissions must be satisfied.
 
 Interview-ready answer
+
 "If the S3 bucket uses SSE-KMS encryption, I will check whether the EC2 IAM role has the required KMS permissions, especially kms:GenerateDataKey. I will also verify the KMS key policy to ensure that the role is allowed to use the encryption key. If these permissions are missing, the upload can fail with Access Denied.
 
 
@@ -236,7 +244,7 @@ During the deployment, some old and new pods will be running simultaneously, so 
 
 I would also configure readiness probes to ensure that traffic is sent only to healthy application pods.
 
-B. Blue-Green Deployment
+**B. Blue-Green Deployment**
 
 - Blue represents the old application version.
 - Green represents the new application version.
@@ -245,7 +253,7 @@ B. Blue-Green Deployment
 - Requires more infrastructure resources.
 - Rollback is easier because we can switch traffic back to Blue, provided the old version remains compatible with shared data and dependencies.
 
-C. Canary Deployment
+**C. Canary Deployment**
 
 - Initially deploy the new version to a small percentage of users.
 - Monitor application metrics, errors, latency and performance.
@@ -255,7 +263,7 @@ Useful for applications where we want to validate a new version with real user t
 
 Canary deployments generally require traffic-splitting support through an ingress controller, service mesh, or progressive delivery tool.
 
-Important Kubernetes interview point
+**Important Kubernetes interview point
 Remember that Rolling Update does not automatically guarantee zero downtime.
 
 For reliable zero-downtime deployment, we should also configure:
@@ -264,14 +272,13 @@ For reliable zero-downtime deployment, we should also configure:
 3. maxUnavailable: 0 where appropriate.
 4. Proper graceful shutdown.
 5. Load balancer or Service health checks.
-6. Backward-compatible application changes.
+6. Backward-compatible application changes.**
 
-Next mock interview question
-Interviewer:
+**Next mock interview question
 
 Suppose you are deploying a new version using the Rolling Update strategy. Suddenly, the new pods start failing because of an application error.
 
-What will happen to the existing old pods? Will Kubernetes automatically roll back to the previous version?
+What will happen to the existing old pods? Will Kubernetes automatically roll back to the previous version?**
 
 If the new pods start failing during a Rolling Update because of an application error, the existing old pods may continue running and serving traffic.
 
@@ -283,7 +290,7 @@ In this situation, I will check the pod status, describe the pods, and check the
 
 If the issue cannot be fixed immediately, I will manually roll back to the previous stable version using the kubectl rollout undo command.
 
-This helps restore the previous application version and maintain application availability, provided the old replicas are still healthy."
+This helps restore the previous application version and maintain application availability, provided the old replicas are still healthy.
 
 Important commands
 
