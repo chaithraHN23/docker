@@ -67,9 +67,9 @@ Meta-Argument	Purpose
 
 count	Creates multiple instances of a resource.
 
-for_each	- item Creates multiple resources using a map or set of strings.
+for_each	- Item Creates multiple resources using a map or set of strings.
 
-depends_on	Defines explicit dependencies between resources.
+depends_on	- Item Defines explicit dependencies between resources.
 
 provider	Specifies which provider configuration to use.
 
