@@ -15,10 +15,15 @@ Linux memory and monitoring commands
 Command	Purpose
 
 free -h	--- Displays RAM in human-readable format (MB/GB)
+
 free -g	--- Displays RAM in GB
+
 free -m	--- Displays RAM in MB
+
 top	     --- Real-time CPU, RAM and process monitoring
+
 htop	--- Interactive process and resource monitoring
+
 cat /proc/meminfo	--- Displays detailed memory information
 
 
