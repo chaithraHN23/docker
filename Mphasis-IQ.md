@@ -97,20 +97,25 @@ First, I will check whether S3 bucket versioning is enabled.
 - If a valid backup is available, I will restore it and configure the remote backend properly.
 After restoring the state file, I will run terraform init and terraform plan to verify that Terraform recognizes the existing infrastructure.
 
-I will carefully review the execution plan before running terraform apply, to ensure Terraform does not unnecessarily recreate or destroy existing resources."
+I will carefully review the execution plan before running terraform apply, to ensure Terraform does not unnecessarily recreate or destroy existing resources.
+
 2. Practical commands
+
 Step 1: Check S3 bucket versioning
+
 aws s3api get-bucket-versioning \
   --bucket my-terraform-state
 
 
 Step 2: List available versions
+
 aws s3api list-object-versions \
   --bucket my-terraform-state \
   --prefix terraform.tfstate
 
 
 Step 3: Restore the previous state file version
+
 aws s3api get-object \
   --bucket my-terraform-state \
   --key terraform.tfstate \
@@ -119,15 +124,18 @@ aws s3api get-object \
 
 
 Step 4: Initialize Terraform
+
 terraform init
 
 
 Step 5: Verify the state and plan
+
 terraform state list
 terraform plan
 
 
 3. Important interview follow-up
+
 Interviewer: What if both the S3 state file and local backup are deleted?
 
 
@@ -181,8 +189,10 @@ What should we check?
 We need to check two things:
 
 1. IAM role permissions: Does the EC2 IAM role have the required KMS permissions?
+
    - kms:GenerateDataKey
    - kms:Encrypt (where required)
+
 2. KMS key policy: Does the KMS key policy allow the EC2 IAM role to use that key?
 
 Example IAM policy
@@ -205,15 +215,130 @@ Example IAM policy
 }
 
 Easy way to remember
+
 Think of it like this:
 - IAM policy gives permission to upload the object to S3.
 - KMS permission gives permission to encrypt the object.
+
 Both permissions must be satisfied.
 
 Interview-ready answer
 
-"If the S3 bucket uses SSE-KMS encryption, I will check whether the EC2 IAM role has the required KMS permissions, especially kms:GenerateDataKey. I will also verify the KMS key policy to ensure that the role is allowed to use the encryption key. If these permissions are missing, the upload can fail with Access Denied.
+If the S3 bucket uses SSE-KMS encryption, I will check whether the EC2 IAM role has the required KMS permissions, especially kms:GenerateDataKey. I will also verify the KMS key policy to ensure that the role is allowed to use the encryption key. If these permissions are missing, the upload can fail with Access Denied.
 
+**SSE-KMS Encryption**
+
+Encryption means converting readable data into a protected format so unauthorized people cannot read it.
+
+For example, suppose your application uploads a file to S3 containing sensitive customer information.
+
+Your organization wants that file to be encrypted.
+
+S3 supports different encryption options.
+- SSE-S3 – S3 manages the encryption keys.
+- SSE-KMS – AWS KMS manages the encryption keys.
+- DSSE-KMS – Dual-layer server-side encryption using KMS.
+
+**The JSON structure of an IAM policy and an S3 bucket policy is almost the same. Both use the same policy language and elements.**
+
+However, the main difference is where the policy is attached and how the Principal is specified.
+
+1. IAM Policy (Attached to IAM Role)
+
+Example: You attach this policy to the IAM role used by your EC2 instance.
+{
+  "Version": "2012-10-17",
+
+  "Statement": [
+
+    {
+
+      "Effect": "Allow",
+
+      "Action": "s3:PutObject",
+
+      "Resource": "arn:aws:s3:::my-devops-bucket/*"
+    }
+  ]
+}
+
+
+Here:
+- Effect: Allow
+- Action: s3:PutObject
+- Resource: Objects inside the S3 bucket.
+- Principal: Not required because the policy is attached directly to the IAM role.
+
+2. S3 Bucket Policy (Attached to S3 Bucket)
+
+Example: You attach this policy directly to the S3 bucket.
+
+{
+  "Version": "2012-10-17",
+
+  "Statement": [
+
+    {
+
+      "Effect": "Allow",
+
+      "Principal": {
+
+        "AWS": "arn:aws:iam::123456789012:role/EC2-S3-Role"
+
+      },
+
+      "Action": "s3:PutObject",
+
+      "Resource": "arn:aws:s3:::my-devops-bucket/*"
+    }
+  ]
+}
+
+
+Here:
+- Effect: Allow
+- Principal: Specifies which IAM role can access the bucket.
+- Action: s3:PutObject
+- Resource: Objects inside the S3 bucket.
+
+
+Interview tip
+Remember this:
+- IAM policy: Defines what an IAM identity is allowed to do.
+- Bucket policy: Defines who can access an S3 bucket and what actions they can perform.
+
+**If an EC2 IAM role has s3:PutObject permission, but the S3 bucket policy does not contain any Allow statement for that role, can the EC2 instance upload an object?**
+
+It depends on the account boundary.
+
+Scenario 1: Same AWS account
+
+Suppose:
+
+- EC2 IAM role has s3:PutObject Allow.
+- S3 bucket has no explicit Allow statement for that role.
+- Both belong to the same AWS account.
+
+Result: Upload succeeds, provided there are no explicit Deny statements or other restrictions.
+
+Why? Because an identity-based IAM policy can authorize access to an S3 bucket in the same account. A separate bucket policy Allow is not mandatory.
+
+Scenario 2: Different AWS accounts
+
+Suppose:
+- EC2 IAM role belongs to Account A.
+- S3 bucket belongs to Account B.
+- IAM role has s3:PutObject Allow.
+- Bucket policy does not allow that external role.
+Result: Upload fails.
+
+Cross-account access generally requires authorization from both the identity-based policy and the resource-based policy.
+
+Remember this rule
+Scenario	Bucket policy Allow required?
+Same account	Not necessarily
+Cross-account	Yes, generally
 
 # 6) A private subnet cannot access the internet, even though a NAT Gateway is available. How would you troubleshoot it?
 
