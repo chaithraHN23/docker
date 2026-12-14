@@ -10,6 +10,17 @@ After that, I will calculate the memory utilization percentage.
 
 Finally, I will compare the utilization percentage against a predefined threshold. If the memory utilization exceeds the threshold, I will generate an alert; otherwise, I will print that memory utilization is normal.
 
+Linux memory and monitoring commands
+
+Command	Purpose
+
+free -h	--- Displays RAM in human-readable format (MB/GB)
+free -g	--- Displays RAM in GB
+free -m	--- Displays RAM in MB
+top	     --- Real-time CPU, RAM and process monitoring
+htop	--- Interactive process and resource monitoring
+cat /proc/meminfo	--- Displays detailed memory information
+
 
 #!/bin/bash
 
