@@ -82,14 +82,19 @@ Therefore, the application can continue serving requests even if one Availabilit
 
 
  # What is state locking and how do you prevent it?
- 
+
 State locking is Terraform's way of preventing two people (or two pipeline runs) from modifying infrastructure at the same time. When you run terraform apply, Terraform puts a lock on the state file. If someone else tries to run apply simultaneously, they get a lock error and their run is blocked until the first one finishes.
 Without locking, two concurrent applies could read the same state, make conflicting changes, and corrupt your infra or state file. Very bad in team environments.
-How it works with S3 + DynamoDB backend (what we use):
+
+**How it works with S3 + DynamoDB backend (what we use):**
+
 State file lives in S3
 Lock is managed by a DynamoDB table — Terraform writes a lock entry with the operation ID when it starts, deletes it when done
+
 Setup:
+
 terraform {
+    
   backend "s3" {
     bucket         = "my-terraform-state"
     key            = "prod/terraform.tfstate"
@@ -97,10 +102,14 @@ terraform {
     dynamodb_table = "terraform-state-lock"  # This enables locking
     encrypt        = true
   }
+
 }
 
 DynamoDB table needs a primary key named LockID (string type). That's it.
-What to do if you're stuck in a lock? Sometimes a pipeline crashes mid-apply and the lock isn't released. You'll see:
+What to do if you're stuck in a lock? Sometimes a pipeline crashes mid-apply and the lock isn't released. 
+
+You'll see:
+
 Error: Error locking state: Error acquiring the state lock
 Lock ID: xxxxx-xxxx-xxxx
 
