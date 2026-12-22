@@ -563,6 +563,7 @@ HashiCorp Vault — some teams use this. Jenkins has a Vault plugin. You authent
 What we don't do — no secrets in environment variables at the system level, no secrets in SCM, no plaintext in Jenkinsfile. That's how breaches happen.
 
 # 10) Difference between Deployment and StatefulSet?
+
 Deployment is for stateless apps. Pods are interchangeable — if Pod-1 dies and gets replaced, the new pod has a random name and could go to any node. It doesn't matter because all pods are identical and don't store anything locally.
 
 Examples: API servers, web frontends, workers.
