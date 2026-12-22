@@ -529,7 +529,9 @@ For the flow: PR raised → Jenkins triggers → build + test → Docker build �
 We also have a separate deployment pipeline from the build pipeline. Build pipeline produces an artifact (image tag). Deployment pipeline takes that tag and deploys. This separation is clean and follows GitOps thinking.
 
 # 8) What are the different stages in your Jenkins pipeline?
+
 Here's roughly what our Jenkinsfile stages look like:
+```
 stages {
     stage('Checkout')        // Pull code
     stage('Code Quality')    // SonarQube scan
@@ -545,7 +547,7 @@ stages {
     stage('Deploy to Prod')  // helm upgrade on prod cluster
     stage('Post Deployment Checks') // health check endpoint hit
 }
-
+```
 Post section handles Slack notifications — success/failure/always.
 
 # 9) How do you manage secrets in Jenkins?
