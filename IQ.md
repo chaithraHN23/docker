@@ -511,3 +511,72 @@ How to explain it:
 
 Finally, I accessed the running pod using kubectl exec. From inside the pod, I used AWS CLI commands to verify the IAM identity and list the S3 bucket. I also tested uploading and downloading files to confirm that the pod had the required S3 permissions.
 
+# 7) How will you architect your Jenkins pipeline for a microservices project?
+In our setup, each microservice has its own Jenkinsfile in its repo. We don't have one giant pipeline for everything — that becomes a mess.
+
+The architecture looks like this:
+
+Jenkins Master on a dedicated EC2, just for orchestration — no builds happen here
+
+Jenkins Agents — either EC2 agents (persistent) or Kubernetes-based ephemeral agents (preferred). With K8s agents, each build spins up a pod, runs the job, and dies. No state pollution between builds
+
+Each microservice repo has its own multibranch pipeline in Jenkins — it auto-discovers branches and PRs
+
+We use a shared library for common stuff — Slack notifications, Docker build/push functions, Helm deploy functions. Every team's Jenkinsfile calls these instead of copy-pasting logic
+
+For the flow: PR raised → Jenkins triggers → build + test → Docker build → push to ECR → deploy to dev/staging → approval gate for prod → deploy to prod.
+
+We also have a separate deployment pipeline from the build pipeline. Build pipeline produces an artifact (image tag). Deployment pipeline takes that tag and deploys. This separation is clean and follows GitOps thinking.
+
+# 8) What are the different stages in your Jenkins pipeline?
+Here's roughly what our Jenkinsfile stages look like:
+stages {
+    stage('Checkout')        // Pull code
+    stage('Code Quality')    // SonarQube scan
+    stage('Unit Tests')      // Run tests, publish results
+    stage('Build Docker Image')   // docker build -t
+    stage('Image Scan')      // Trivy vulnerability scan
+    stage('Push to ECR')     // docker push
+    stage('Update Helm Values')  // Update image tag in Helm chart
+    stage('Deploy to Dev')   // helm upgrade on dev cluster
+    stage('Integration Tests')   // Run smoke/integration tests
+    stage('Deploy to Staging')   // helm upgrade on staging
+    stage('Manual Approval') // input() step — human approves for prod
+    stage('Deploy to Prod')  // helm upgrade on prod cluster
+    stage('Post Deployment Checks') // health check endpoint hit
+}
+
+Post section handles Slack notifications — success/failure/always.
+
+# 9) How do you manage secrets in Jenkins?
+
+Multiple levels:
+
+Jenkins Credentials Store — for basic stuff like Git tokens, Docker registry creds. You add them in Jenkins → Manage → Credentials and reference them in pipeline as withCredentials([...]). These are encrypted at rest.
+
+AWS Secrets Manager — for anything sensitive like DB passwords, API keys. Our Jenkins agents run with an IAM role that has permission to call Secrets Manager. In the pipeline, we do an aws secretsmanager get-secret-value call and inject it as an env variable. Never hardcoded, never in the Jenkinsfile.
+
+HashiCorp Vault — some teams use this. Jenkins has a Vault plugin. You authenticate using AppRole or AWS auth method, pull secrets dynamically. The nice thing is secrets expire automatically.
+
+What we don't do — no secrets in environment variables at the system level, no secrets in SCM, no plaintext in Jenkinsfile. That's how breaches happen.
+
+# 10) Difference between Deployment and StatefulSet?
+Deployment is for stateless apps. Pods are interchangeable — if Pod-1 dies and gets replaced, the new pod has a random name and could go to any node. It doesn't matter because all pods are identical and don't store anything locally.
+
+Examples: API servers, web frontends, workers.
+
+StatefulSet is for stateful apps. Each pod has:
+
+A stable, predictable name — mysql-0, mysql-1, mysql-2
+
+A stable network identity — the DNS name is tied to the pod, not just the service
+
+Persistent storage that's tied to that specific pod — if mysql-0 is rescheduled, it reconnects to its own PVC, not mysql-1's
+
+Pods in StatefulSet start and stop in order — mysql-0 comes up before mysql-1. This matters for primary-replica setups.
+
+Examples: Databases (MySQL, Postgres, MongoDB), Kafka, Elasticsearch, Zookeeper.
+One line summary: Deployment = cattle (pods are replaceable), StatefulSet = pets (each pod has identity).
+
+
+
