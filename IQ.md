@@ -1,6 +1,6 @@
 
 
-**Question: How will you design a highly available and fault-tolerant architecture?**
+#  1) How will you design a highly available and fault-tolerant architecture?
 
 "I would design the architecture across multiple Availability Zones to avoid a single point of failure.
 
@@ -81,7 +81,7 @@ For the database layer, if we are using Amazon RDS Multi-AZ, AWS automatically p
 Therefore, the application can continue serving requests even if one Availability Zone goes down, provided the remaining zone has sufficient capacity and all dependencies are available."
 
 
- # What is state locking and how do you prevent it?
+ # 2) What is state locking and how do you prevent it?
 
 State locking is Terraform's way of preventing two people (or two pipeline runs) from modifying infrastructure at the same time. When you run terraform apply, Terraform puts a lock on the state file. If someone else tries to run apply simultaneously, they get a lock error and their run is blocked until the first one finishes.
 Without locking, two concurrent applies could read the same state, make conflicting changes, and corrupt your infra or state file. Very bad in team environments.
@@ -122,7 +122,7 @@ Understood. I'll give you answers in the way you would actually speak to an inte
 
 For example, for **Different Types of Docker Volumes**, your interview answer should be:
 
-# **What are the different types of Docker volumes?**
+# 3) What are the different types of Docker volumes?
 
 Docker provides three types of storage mechanisms: **Named Volumes, Bind Mounts, and tmpfs Mounts.**
 
@@ -219,7 +219,7 @@ docker run -v /app/data nginx
 Docker generates a random name. You don't reference it by name. Honestly, avoid these — they're hard to track and accumulate over time.
 In real projects, named volumes for DB data, bind mounts for dev, tmpfs for temporary sensitive stuff.
 
-# Difference between CMD and ENTRYPOINT?
+# 4) Difference between CMD and ENTRYPOINT?
 
 Both define what runs when a container starts. The difference is in how they behave when you pass arguments.
 
@@ -239,7 +239,7 @@ docker run myimage other_script.py   # runs: python other_script.py
 Real-world usage — if your container is a tool (like a CLI utility), use ENTRYPOINT. If it's a service where you might sometimes want to exec into it and run something else, CMD gives more flexibility. Using both together is the cleanest pattern — ENTRYPOINT for the executable, CMD for default args.
 
 
-# What is a dangling image?
+# 5) What is a dangling image?
 A dangling image is an image that has no tag and no repository name associated with it. Shows up as <none>:<none> in docker images.
 
 **How it happens** — you build an image with the same tag twice:
@@ -263,7 +263,7 @@ docker images -f dangling=true   # lists them first
 
 In Jenkins agents, we run docker image prune -f at the end of every pipeline to keep things clean.
 
-# **What is the Difference Between DaemonSet and Deployment in Kubernetes?**
+# 6) What is the Difference Between DaemonSet and Deployment in Kubernetes?
 
 **Deployment** is used to manage multiple replicas of an application. Kubernetes ensures the desired number of pods are running across the cluster. These pods can run on any suitable worker node.
 
@@ -327,7 +327,7 @@ If we add another worker node, Kubernetes automatically schedules another Fluent
 **Interview tip:** Deployment is mainly used for application workloads, whereas DaemonSet is mainly used for node-level services such as logging, monitoring, and networking.
 
 
-# How access s3 bucket from pod?
+# 7) How access s3 bucket from pod?
 
 In my project, I used EKS Pod Identity to access an S3 bucket from a Kubernetes pod.
 
