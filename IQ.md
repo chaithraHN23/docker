@@ -421,6 +421,43 @@ A service account provides an identity to a pod inside Kubernetes.
 
 We use this identity to associate the pod with the IAM role through EKS Pod Identity.
 
+```
+Create an EKS Pod Identity association
+What are we doing?
+
+We are telling EKS:
+
+"When a Pod uses the Kubernetes ServiceAccount s3-access-sa in the default namespace, give it temporary AWS credentials associated with the IAM role EKS-S3-Pod-Role."
+
+Our configuration will be:
+Setting	Value
+Cluster	devops-eks-cluster
+Namespace	default
+ServiceAccount	s3-access-sa
+IAM role	EKS-S3-Pod-Role
+1. Open the Pod Identity page
+1. Open your EKS cluster: devops-eks-cluster.
+2. In the left navigation pane, click Access.
+3. Select the Pod Identity tab.
+4. Find Pod Identity associations.
+5. Click Create.
+
+Amazon EKS
+blogs.kratik.dev
+
+
+2. Configure the association
+Enter the following values:
+- IAM role: EKS-S3-Pod-Role
+- Kubernetes namespace: default
+- Kubernetes service account: s3-access-sa
+If the role appears in the dropdown, select it.
+3. Create the association
+Click Create and wait for the association to appear in the list.
+
+
+```
+
 How to explain in an interview:
 
 After installing the agent, I created a Kubernetes service account named s3-access-sa. This service account acts as the identity for the pod that needs to access the S3 bucket.
