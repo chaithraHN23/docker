@@ -218,3 +218,112 @@ docker run -v /app/data nginx
 
 Docker generates a random name. You don't reference it by name. Honestly, avoid these — they're hard to track and accumulate over time.
 In real projects, named volumes for DB data, bind mounts for dev, tmpfs for temporary sensitive stuff.
+
+# Difference between CMD and ENTRYPOINT?
+
+Both define what runs when a container starts. The difference is in how they behave when you pass arguments.
+
+**CMD** is the default command. It can be completely overridden at runtime.
+
+CMD ["python", "app.py"]
+
+docker run myimage bash   # CMD is replaced, bash runs instead
+
+**ENTRYPOINT** is the fixed executable. Arguments you pass at runtime get appended to it, not replace it.
+
+ENTRYPOINT ["python"]
+CMD ["app.py"]
+
+docker run myimage other_script.py   # runs: python other_script.py
+
+Real-world usage — if your container is a tool (like a CLI utility), use ENTRYPOINT. If it's a service where you might sometimes want to exec into it and run something else, CMD gives more flexibility. Using both together is the cleanest pattern — ENTRYPOINT for the executable, CMD for default args.
+
+
+# What is a dangling image?
+A dangling image is an image that has no tag and no repository name associated with it. Shows up as <none>:<none> in docker images.
+
+**How it happens** — you build an image with the same tag twice:
+
+docker build -t myapp:latest .   # first build
+
+# ... you make changes ...
+
+docker build -t myapp:latest .   # second build
+
+The second build creates a new image and assigns the latest tag to it. The old image loses its tag and becomes dangling.
+
+Also happens during multi-stage builds when intermediate layers are created.
+
+**Why care?** They consume disk space and accumulate fast on a build server.
+
+Clean them up:
+docker image prune          # removes dangling images
+docker image prune -a       # removes ALL unused images (careful with this)
+docker images -f dangling=true   # lists them first
+
+In Jenkins agents, we run docker image prune -f at the end of every pipeline to keep things clean.
+
+# **What is the Difference Between DaemonSet and Deployment in Kubernetes?**
+
+**Deployment** is used to manage multiple replicas of an application. Kubernetes ensures the desired number of pods are running across the cluster. These pods can run on any suitable worker node.
+
+If one pod fails, Kubernetes automatically creates a replacement pod.
+
+**Examples:**
+
+- Frontend applications
+- Backend microservices
+- API servers
+- Payment services
+
+### **DaemonSet**
+
+**DaemonSet** ensures that a pod runs on every eligible worker node in the Kubernetes cluster.
+
+Whenever a new worker node is added to the cluster, Kubernetes automatically creates a DaemonSet pod on that node.
+
+If a worker node is removed, its DaemonSet pod is also removed.
+
+- Normally, one pod runs on each eligible node.
+- We don't manually specify the number of replicas.
+- Kubernetes automatically manages pod placement.
+- We use it mainly for node-level monitoring, logging, and networking.
+
+**Examples:**
+
+- Fluentd or Fluent Bit – Collects container logs.
+- Prometheus Node Exporter – Collects node-level metrics.
+- Datadog Agent – Monitors worker nodes.
+- CNI networking agents – Support Kubernetes networking.
+
+### **Difference Between DaemonSet and Deployment**
+
+| Feature        | Deployment                                     | DaemonSet                      |
+| -------------- | ---------------------------------------------- | ------------------------------ |
+| Purpose        | Runs application replicas                      | Runs pods on eligible nodes    |
+| Pod placement  | Any suitable worker node                       | Every eligible node            |
+| Replica count  | User defines replicas                          | Automatically managed per node |
+| Scaling        | Increase or decrease replicas                  | Changes with eligible nodes    |
+| New node added | No automatic pod unless scheduling requires it | Automatically creates a pod    |
+| Main usage     | Application workloads                          | Node-level services            |
+
+### **Real-time project example**
+
+In our microservices project, we use **Deployment** to run frontend and backend application pods.
+
+For example, if our payment service needs 5 replicas, we configure 5 replicas in the Deployment. Kubernetes maintains those 5 pods across available worker nodes.
+
+For **DaemonSet**, we use a logging agent such as Fluent Bit.
+
+Suppose our Kubernetes cluster has 3 worker nodes. Fluent Bit runs one pod on each eligible worker node and collects container logs from those nodes.
+
+If we add another worker node, Kubernetes automatically schedules another Fluent Bit pod on that node.
+
+### **One-line summary**
+
+- **Deployment:** Runs the required number of application replicas across the cluster.
+- **DaemonSet:** Ensures one pod runs on every eligible node in the cluster.
+
+**Interview tip:** Deployment is mainly used for application workloads, whereas DaemonSet is mainly used for node-level services such as logging, monitoring, and networking.
+
+
