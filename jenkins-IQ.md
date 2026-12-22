@@ -74,3 +74,127 @@ The process is:
 Example webhook URL:
 
 http://<jenkins-url>/github-webhook/
+
+# **Q20. How do you handle secrets in CI/CD pipelines?**
+
+## **1. What are secrets in CI/CD?**
+
+Secrets are sensitive information required by applications and pipelines to communicate with different services.
+
+For example:
+
+- AWS Access Keys and Secret Keys.
+- Database usernames and passwords.
+- GitHub Personal Access Tokens.
+- Docker Registry credentials.
+- SSH private keys.
+- API tokens.
+
+We need to store these securely because exposing them can lead to unauthorized access.
+
+## **2. How do you handle secrets in Jenkins?**
+
+In my CI/CD pipeline, I handle secrets using the Jenkins Credentials Store and AWS Secrets Manager.
+
+**Step 1: Never hardcode secrets**
+
+I never store passwords, access keys, or tokens directly in the Jenkinsfile or application code.
+
+**Step 2: Use Jenkins Credentials**
+
+I store sensitive credentials in the Jenkins Credentials Store.
+
+For example, GitHub credentials, Docker registry credentials, and other required credentials.
+
+**Step 3: Use credentials in the pipeline**
+
+I use the `withCredentials` block to securely access credentials during pipeline execution.
+
+Example:
+
+```
+pipeline {
+    agent any
+
+    stages {
+        stage('Login to Docker') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'docker-creds',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
+                    )
+                ]) {
+                    sh '''
+                    echo "$DOCKER_PASS" | docker login \
+                    -u "$DOCKER_USER" --password-stdin
+                    '''
+                }
+            }
+        }
+    }
+}
+```
+
+Here, Jenkins retrieves the credentials securely using the credentials ID instead of storing the actual username and password in the Jenkinsfile.
+
+**Step 4: Use AWS Secrets Manager**
+
+For application secrets such as database passwords and API credentials, I can use AWS Secrets Manager.
+
+The application retrieves the required secrets at runtime using an IAM Role with appropriate permissions.
+
+**Step 5: Use IAM Roles instead of Access Keys**
+
+For Jenkins running on AWS, I prefer IAM Roles and temporary credentials instead of storing permanent AWS Access Keys and Secret Keys.
+
+For EKS workloads, I can use OIDC-based IAM access.
+
+## **3. How to explain in an interview**
+
+In my CI/CD pipeline, I handle secrets securely using Jenkins Credentials Store and AWS Secrets Manager.
+
+First, I never hardcode sensitive information such as passwords, AWS Access Keys, Secret Keys, or GitHub tokens inside the Jenkinsfile or application code.
+
+I store the required credentials in the Jenkins Credentials Store and access them inside the pipeline using the withCredentials block.
+
+For example, when Jenkins needs to connect to Docker Hub or GitHub, it retrieves the credentials securely using the credentials ID.
+
+For application-level secrets, such as database passwords and API credentials, I use AWS Secrets Manager. The application retrieves these secrets at runtime using an IAM Role with the required permissions.
+
+I also prefer IAM Roles and temporary credentials instead of storing permanent AWS Access Keys and Secret Keys.
+
+Finally, I make sure secrets are not exposed in pipeline logs, Docker images, or Git repositories.
+
+This helps us protect sensitive information throughout the CI/CD process.
+
+## **4. Important interview points**
+
+| Practice            | Purpose                                         |
+| ------------------- | ----------------------------------------------- |
+| Jenkins Credentials | Securely store pipeline credentials             |
+| `withCredentials`   | Access credentials inside Jenkins pipeline      |
+| AWS Secrets Manager | Store and retrieve application secrets          |
+| IAM Roles           | Avoid permanent AWS credentials                 |
+| OIDC                | Obtain temporary credentials through federation |
+| Secret Rotation     | Regularly update sensitive credentials          |
+| Masking             | Prevent secrets from appearing in logs          |
+
+## **5. What should we never do?**
+
+- Never hardcode passwords in Jenkinsfiles.
+- Never commit `.env` files containing secrets to GitHub.
+- Never store secrets inside Docker images.
+- Never print passwords or tokens in Jenkins console logs.
+- Never share AWS Access Keys between applications unnecessarily.
+
+Remember for interviews
+
+**Jenkins Credentials → Pipeline secrets**
+
+**AWS Secrets Manager → Application secrets**
+
+**IAM Roles + OIDC → Temporary AWS credentials**
+
+**Main principle: Secrets should never be hardcoded, committed to Git, or exposed in logs.**

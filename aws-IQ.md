@@ -277,3 +277,91 @@ Overall, my main focus was to secure AWS infrastructure, restrict unauthorized a
 
 **My suggestion:** In your interview, give detailed examples of three implementations you have actually performed: IAM Roles with OIDC for EKS Pods, VPC Security Groups and private subnets, and S3 bucket security. These connect directly to your hands-on AWS project.
 
+# **Q13. How do you provide S3 access from one AWS account to another?**
+
+**Answer:**
+
+We can provide cross-account access to an S3 bucket using two approaches:
+
+1. S3 Bucket Policy.
+2. IAM Role with AssumeRole.
+
+Let's understand both approaches.
+
+## **1. Method 1: Using S3 Bucket Policy**
+
+Suppose we have two AWS accounts:
+
+- **Account A:** Owns the S3 bucket.
+- **Account B:** Needs access to the S3 bucket.
+
+We can provide access by configuring a bucket policy in Account A.
+
+**Steps:**
+
+1. In Account A, open the S3 bucket.
+2. Configure the bucket policy to allow the IAM Role ARN from Account B.
+3. Specify only the required permissions, such as `s3:GetObject`.
+4. In Account B, attach an IAM Policy to the IAM Role allowing access to the S3 bucket.
+5. Now the IAM Role in Account B can access the S3 bucket in Account A.
+
+**Important:** Both accounts must allow the required access. The bucket policy alone is not sufficient for this cross-account IAM role access pattern.
+
+## **2. Method 2: Using IAM Role and AssumeRole (Preferred)**
+
+In this approach, we create an IAM Role in Account A and allow Account B to assume that role.
+
+**Steps:**
+
+1. In Account A, create an IAM Role.
+2. Configure its Trust Policy to allow the required IAM User or IAM Role from Account B to assume it.
+3. Attach an IAM Policy to the role with the required S3 permissions.
+4. In Account B, configure permission for its IAM identity to perform `sts:AssumeRole` on the role in Account A.
+5. Account B assumes the role using AWS STS.
+6. AWS STS provides temporary security credentials.
+7. Using these temporary credentials, Account B can access the S3 bucket in Account A.
+
+The advantage is that we don't need to store permanent AWS Access Keys and Secret Keys.
+
+## **3. Important: What if the S3 bucket uses KMS encryption?**
+
+If the S3 bucket is encrypted using a customer-managed KMS key, we must also update the KMS key policy to allow the cross-account role to use the required KMS permissions.
+
+Otherwise, even if S3 permissions are correct, access to the objects can fail.
+
+## **4. Interview-ready answer**
+
+We can provide S3 access from one AWS account to another using cross-account access.
+
+There are two approaches: using an S3 bucket policy and using an IAM Role with AssumeRole.
+
+For example, suppose Account A owns an S3 bucket, and Account B needs to access it.
+
+In the first approach, we configure the S3 bucket policy in Account A to allow the IAM Role from Account B. We also attach the required S3 permissions to that IAM Role in Account B.
+
+In the second approach, which is commonly preferred for temporary cross-account access, we create an IAM Role in Account A and configure its trust policy to allow Account B to assume that role.
+
+Then Account B assumes the role using AWS STS and receives temporary security credentials. Using those credentials, it can access the S3 bucket based on the permissions attached to the role.
+
+One important point is that if the S3 bucket is encrypted using a customer-managed KMS key, we must also configure the KMS key policy to allow the required cross-account access.
+
+This way, we can provide secure cross-account S3 access without sharing permanent credentials.
+
+## **5. Important interview points**
+
+| Component      | Purpose                                |
+| -------------- | -------------------------------------- |
+| Bucket Policy  | Allows access to the S3 bucket         |
+| Trust Policy   | Defines who can assume the IAM Role    |
+| IAM Policy     | Defines what S3 actions are allowed    |
+| AWS STS        | Provides temporary credentials         |
+| KMS Key Policy | Allows access to KMS-encrypted objects |
+
+**Remember this simple concept:**
+
+- Account A = S3 bucket owner.
+- Account B = Account requesting access.
+- IAM Role = Provides access.
+- Trust Policy = Who can assume the role.
+- Permission Policy = What they can access.
+- STS = Provides temporary credentials.
