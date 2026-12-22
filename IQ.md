@@ -327,3 +327,140 @@ If we add another worker node, Kubernetes automatically schedules another Fluent
 **Interview tip:** Deployment is mainly used for application workloads, whereas DaemonSet is mainly used for node-level services such as logging, monitoring, and networking.
 
 
+# How access s3 bucket from pod?
+
+In my project, I used EKS Pod Identity to access an S3 bucket from a Kubernetes pod.
+
+First, I created an IAM policy with the required S3 permissions, such as uploading, downloading and listing objects.
+
+Then, I created an IAM role named EKS-S3-Pod-Role and attached the S3 policy to it. I also configured the trust relationship to allow EKS Pod Identity to assume this role.
+
+Next, I installed the EKS Pod Identity Agent in my EKS cluster.
+
+After that, I created a Kubernetes service account named s3-access-sa and associated it with the IAM role using EKS Pod Identity.
+
+Then, I deployed a pod and specified the service account using the serviceAccountName field in the pod YAML file.
+
+Once the pod was running, EKS Pod Identity provided temporary AWS credentials to the pod.
+
+Finally, I entered the pod using kubectl exec and executed AWS CLI commands to verify the IAM identity and access the S3 bucket.
+
+I tested both uploading and downloading files to make sure the integration was working successfully.
+
+The main advantage is that we don't need to store AWS access keys or secret keys inside the Kubernetes pod. We use temporary credentials, which makes the implementation more secure.
+
+we create an IAM policy that defines what operations the pod can perform on the S3 bucket.
+```
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::my-demo-bucket"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::my-demo-bucket/*"
+    }
+  ]
+}
+
+```
+After creating the IAM policy, I created an IAM role and attached that policy to it. I configured the trust relationship so that the EKS Pod Identity service can provide this role to the appropriate Kubernetes service account.
+
+```
+
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "pods.eks.amazonaws.com" (Allows the EKS Pod Identity service to assume this role.)
+      },
+      "Action": [
+        "sts:AssumeRole",   (allows the service to obtain temporary AWS credentials.)
+        "sts:TagSession"  (Allows session tags to be passed when assuming the role.)
+      ]
+    }
+  ]
+}
+
+```
+
+
+
+I installed the EKS Pod Identity Agent in my EKS cluster. This agent helps the pods obtain temporary AWS credentials without storing access keys inside the pod.
+
+What EKS Pod Identity Agent have we achieved ?
+
+We have associated the IAM role with the Kubernetes ServiceAccount. Any Pod using this ServiceAccount can obtain temporary AWS credentials through EKS Pod Identity.
+we create a Kubernetes service account.
+
+File: s3-serviceaccount.yaml
+
+```
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: s3-access-sa
+  namespace: default
+
+```  
+
+A service account provides an identity to a pod inside Kubernetes.
+
+We use this identity to associate the pod with the IAM role through EKS Pod Identity.
+
+How to explain in an interview:
+
+After installing the agent, I created a Kubernetes service account named s3-access-sa. This service account acts as the identity for the pod that needs to access the S3 bucket.
+
+Next, I created an EKS Pod Identity association between the Kubernetes service account and the IAM role. This establishes which IAM role should be provided to pods using that service account.
+
+After creating the association, I deployed a pod and specified the service account using the serviceAccountName field. Because the pod uses this service account, EKS Pod Identity can provide the associated IAM role credentials to the pod.
+Access the S3 bucket from the pod
+Now comes the actual requirement: accessing S3 from inside the pod.
+
+First, enter the pod:
+kubectl exec -it s3-access-pod -- /bin/sh
+
+
+Inside the pod, execute:
+aws sts get-caller-identity
+
+
+This command verifies which IAM identity the pod is using.
+
+You should see an assumed-role identity corresponding to EKS-S3-Pod-Role.
+
+Now list the S3 bucket:
+aws s3 ls s3://my-demo-bucket
+
+
+Upload a file:
+echo "Hello from EKS Pod" > test.txt
+
+aws s3 cp test.txt s3://my-demo-bucket/
+
+
+Download a file:
+aws s3 cp s3://my-demo-bucket/test.txt downloaded.txt
+
+
+Verify:
+cat downloaded.txt
+
+
+If these commands work successfully, our pod can access the S3 bucket.
+
+How to explain in an interview:
+
+Finally, I accessed the running pod using kubectl exec. From inside the pod, I used AWS CLI commands to verify the IAM identity and list the S3 bucket. I also tested uploading and downloading files to confirm that the pod had the required S3 permissions.
