@@ -117,3 +117,104 @@ You can manually release it:
 terraform force-unlock LOCK_ID
 
 But be careful — only do this if you're 100% sure no other apply is actually running. I've seen people force-unlock while another apply was in progress and it caused a partial state corruption. Always verify first.
+
+Understood. I'll give you answers in the way you would actually speak to an interviewer, not like textbook definitions.
+
+For example, for **Different Types of Docker Volumes**, your interview answer should be:
+
+# **What are the different types of Docker volumes?**
+
+Docker provides three types of storage mechanisms: **Named Volumes, Bind Mounts, and tmpfs Mounts.**
+
+The main purpose of these storage mechanisms is to persist data outside the container so that data is not lost when a container is deleted.
+
+### **1. Named Volumes**
+
+Named volumes are managed by Docker. We use them when we want to store application data permanently, especially database data.
+
+- Data is stored outside the container.
+- Even if the container is deleted, the data remains in the volume.
+- Multiple containers can share the same volume.
+
+**Real-time project example:**
+
+In our microservices project, we used a named volume for the MySQL database container. Whenever the database container was deleted or recreated, the existing database data remained safe because it was stored in a Docker volume.
+
+Command:
+
+```
+docker volume create mysql-data
+
+docker run -d \
+  --name mysql-db \
+  -v mysql-data:/var/lib/mysql \
+  mysql:8
+```
+
+docker run -v myvolume:/app/data nginx
+
+Managed by Docker, stored in /var/lib/docker/volumes/. Best for production use. Easy to back up, easy to share between containers.
+
+### **2. Bind Mounts**
+
+Bind mounts allow us to connect a specific directory from the host machine to a directory inside the container.
+
+- Data is stored in the host machine.
+- Changes made on the host are reflected inside the container.
+- Mainly used in development environments.
+
+**Real-time project example:**
+
+In our project, developers modify application code on their local machines. Instead of rebuilding the Docker image every time, we can use bind mounts to share the source code directly with the application container.
+
+Command:
+
+```
+docker run -d \
+  -v /home/user/app:/app \
+  nginx
+```
+docker run -v /home/ayush/app:/app nginx
+
+Maps a specific host path to container path. Used heavily in local development — you edit code on host, container sees changes immediately.
+
+Here, `/home/user/app` is the host directory, and `/app` is the container directory.
+
+### **3. tmpfs Mounts**
+
+tmpfs mounts store temporary data in the host machine's memory (RAM), instead of storing it on disk.
+
+- Data is temporary.
+- Data does not persist after the container stops.
+- Useful for temporary files and sensitive data that should not be written to disk.
+
+**Real-time project example:**
+
+If our application generates temporary files, cache data, or session-related temporary information, we can use tmpfs so that this data is stored in memory rather than persistent disk storage.
+
+Command:
+
+```
+docker run -d \
+  --tmpfs /app/temp \
+  nginx
+```
+docker run --tmpfs /tmp nginx
+
+Stored in memory only. Disappears when container stops. Good for sensitive data you don't want written to disk — like secrets or session data.
+
+### **Difference between them**
+
+| Feature                                | Named Volume     | Bind Mount              | tmpfs          |
+| -------------------------------------- | ---------------- | ----------------------- | -------------- |
+| Storage                                | Docker-managed   | Host directory          | RAM            |
+| Data persists after container deletion | Yes              | Yes                     | No             |
+| Main purpose                           | Database storage | Application development | Temporary data |
+
+
+### **Anonymous Volumes**
+
+docker run -v /app/data nginx
+
+Docker generates a random name. You don't reference it by name. Honestly, avoid these — they're hard to track and accumulate over time.
+In real projects, named volumes for DB data, bind mounts for dev, tmpfs for temporary sensitive stuff.
